@@ -57,10 +57,10 @@ git add flake.nix flake.lock
 nix run
 ```
 
-Open http://127.0.0.1:3838. Use `nix develop` for a shell containing R and
-`msstats-shiny`. Dependencies use stable `nixos-26.05`, with the exact revision
-pinned in the template's lock file. See [the template README](./msstatsshiny/README.md)
-for R usage, configuration, and verification details.
+Open http://127.0.0.1:3838. To open RStudio with `MSstats` and `MSstatsShiny`
+available, run `nix develop` and then `rstudio`. The shell also provides `R`,
+`Rscript`, and `msstats-shiny`. The lock file pins the exact `nixos-26.05`
+revision. Set `MSSTATS_PORT` or `MSSTATS_HOST` to change the Shiny listen address.
 
 ## MSstatsShiny-AP
 
@@ -77,5 +77,17 @@ git add flake.nix flake.lock
 nix run
 ```
 
-See the [MSstatsShiny-AP template README](./msstatsshiny-ap/README.md) for
-the installed R package names, exact commits, and launch options.
+Run `nix develop` and then `rstudio` to open RStudio with `MSstatsAP`,
+`MSstatsTMTAP`, and `MSstatsShinyAP` available. The shell also provides `R`,
+`Rscript`, and `msstats-shiny`. The fork commits are pinned in the template's
+flake and lock file.
+
+Shiny opens the default browser at http://127.0.0.1:3838. Set `MSSTATS_PORT`
+or `MSSTATS_HOST` to change the listen address, or set `MSSTATS_OPEN_BROWSER=0`
+to start without opening a browser.
+
+### RStudio on macOS
+
+Both shells launch RStudio Desktop from `/Applications/RStudio.app` with the
+template's Nix-managed R and packages. If RStudio is installed elsewhere, set
+`MSSTATS_RSTUDIO_EXECUTABLE` to the executable inside the app bundle.

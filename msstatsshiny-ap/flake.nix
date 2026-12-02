@@ -168,12 +168,14 @@
             ]
           );
 
+          analysisPackages = [
+            MSstatsAP
+            MSstatsTMTAP
+            MSstatsShinyAP
+          ];
+
           baseREnvironment = pkgs.rWrapper.override {
-            packages = [
-              MSstatsAP
-              MSstatsTMTAP
-              MSstatsShinyAP
-            ];
+            packages = analysisPackages;
           };
 
           rEnvironment = pkgs.symlinkJoin {
@@ -189,6 +191,33 @@
               done
             '';
           };
+
+          rstudio =
+            if pkgs.stdenv.hostPlatform.isDarwin then
+              pkgs.writeShellApplication {
+                name = "rstudio";
+                text = ''
+                  rstudio_exe="''${MSSTATS_RSTUDIO_EXECUTABLE:-/Applications/RStudio.app/Contents/MacOS/RStudio}"
+                  if [[ ! -x "$rstudio_exe" ]]; then
+                    echo "RStudio Desktop was not found at $rstudio_exe. Install it or set MSSTATS_RSTUDIO_EXECUTABLE." >&2
+                    exit 1
+                  fi
+
+                  unset R_HOME R_LIBS R_LIBS_SITE
+                  export R_LIBS_USER=/nonexistent
+                  export RSTUDIO_WHICH_R="${pkgs.R}/bin/R"
+                  # RStudio resets R_LIBS_SITE when initializing its R session.
+                  r_libs=$(${rEnvironment}/bin/Rscript --vanilla -e 'cat(paste(.libPaths(), collapse = ":"))')
+                  export R_LIBS="$r_libs"
+                  exec "$rstudio_exe" "$@"
+                '';
+              }
+            else
+              pkgs.rstudioWrapper.override {
+                packages = analysisPackages;
+                # The pinned RStudio recipe defaults to the end-of-life Electron 41.
+                rstudio = pkgs.rstudio.override { electron_41 = pkgs.electron_43; };
+              };
 
           shinyLauncher = pkgs.writeText "launch-msstats-ap.R" ''
             port_text <- Sys.getenv("MSSTATS_PORT", "3838")
@@ -219,6 +248,7 @@
           default = msstatsShiny;
           msstats-shiny = msstatsShiny;
           r = rEnvironment;
+          inherit rstudio;
         }
       );
 
@@ -256,12 +286,13 @@
           default = pkgs.mkShell {
             packages = [
               packages.r
+              packages.rstudio
               packages.msstats-shiny
             ];
             R_LIBS_USER = "/nonexistent";
 
             shellHook = ''
-              echo "Run msstats-shiny for the browser app or R --vanilla for R."
+              echo "Run R --vanilla for R, rstudio for RStudio, or msstats-shiny for the web app."
             '';
           };
         }
